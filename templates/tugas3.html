@@ -1,0 +1,144 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold text-danger">Tugas 3 (Metode Eliminasi Gauss)</h2>
+    <p class="text-muted mb-0">Sistem Persamaan Linier (SPL) dengan Operasi Baris Elementer</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/" class="btn btn-outline-secondary">Beranda</a>
+    <a href="/tugas/1" class="btn btn-outline-primary">Tugas 1</a>
+    <a href="/tugas/2" class="btn btn-outline-success">Tugas 2</a>
+    <a href="/tugas/3" class="btn btn-danger disabled">Tugas 3</a>
+  </div>
+</div>
+
+<div class="card mb-4 shadow-sm border-0 border-top border-danger border-4">
+  <div class="card-body bg-white rounded">
+    <form method="post" class="row g-3" id="tugas3Form">
+      <div class="col-md-12 d-flex justify-content-between align-items-end">
+        <div class="w-50">
+          <label class="form-label fw-semibold">Pilih Persamaan (Preset Soal Dosen)</label>
+          <select name="equation" class="form-select" id="selectEquation" onchange="this.form.submit()">
+            {% for eq in config.equations %}
+            <option value="{{ eq.id }}" {% if selected_eq_id == eq.id %}selected{% endif %}>
+              {{ eq.label }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-danger px-4 fw-semibold">Hitung Eliminasi Gauss &rarr;</button>
+      </div>
+
+      <!-- Hidden field for dimension -->
+      <input type="hidden" name="n" value="{{ n }}">
+
+      <div class="col-12 mt-4">
+        <label class="form-label fw-semibold">Matriks Koefisien (A) dan Konstanta (b)</label>
+        <div class="table-responsive">
+          <table class="table table-borderless w-auto">
+            <tbody>
+              {% for i in range(n) %}
+              <tr>
+                <td class="align-middle fw-bold border-end border-2 border-dark" style="width: 10px;"></td>
+                {% for j in range(n) %}
+                <td>
+                  <input type="number" step="any" name="A_{{i}}_{{j}}" class="form-control text-center" style="width: 80px;" value="{{ matrix[i][j] }}" required>
+                </td>
+                {% endfor %}
+                <td class="align-middle fw-bold border-start border-end border-2 border-dark px-3 text-center" style="width: 10px;">
+                  <!-- Divider | -->
+                </td>
+                <td>
+                  <input type="number" step="any" name="b_{{i}}" class="form-control text-center fw-bold text-danger" style="width: 80px;" value="{{ vector[i] }}" required>
+                </td>
+                <td class="align-middle fw-bold border-start border-2 border-dark" style="width: 10px;"></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <small class="text-muted">Kamu bisa mengganti angka di atas jika ingin menguji soal lain.</small>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if error_message %}
+<div class="alert alert-warning shadow-sm fw-semibold">{{ error_message }}</div>
+{% endif %}
+
+{% if steps %}
+<div class="alert alert-success shadow-sm d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <strong>Hasil Akhir Penyelesaian:</strong><br>
+    <div class="mt-2 fs-5">
+      {% for i in range(n) %}
+      <span class="badge bg-success me-2">{{ vars_names[i] }} = {{ solution[i] }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  <span class="badge bg-secondary text-uppercase">ELIMINASI GAUSS</span>
+</div>
+
+<h4 class="fw-bold mb-3">Langkah-Langkah (Step-by-Step)</h4>
+<div class="row g-4">
+  {% for step in steps %}
+  <div class="col-12">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-light fw-bold text-danger">
+        Langkah {{ loop.index }}: {{ step.title }}
+      </div>
+      <div class="card-body">
+        <p class="card-text text-muted mb-3">{{ step.desc }}</p>
+        
+        {% if step.details %}
+        <div class="alert alert-warning border-warning-subtle mb-3">
+          <strong>Rincian Faktor Pengali (F)</strong>
+          <div class="mt-2">
+            Target yang dinolkan: <strong>a{{ step.details.target_row }}{{ step.details.target_col }} = {{ step.details.target_val }}</strong><br>
+            Elemen pivot: <strong>a{{ step.details.pivot_row }}{{ step.details.target_col }} = {{ step.details.pivot_val }}</strong><br>
+            F = a{{ step.details.target_row }}{{ step.details.target_col }} / a{{ step.details.pivot_row }}{{ step.details.target_col }} = {{ step.details.target_val }} / {{ step.details.pivot_val }} = <strong>{{ step.details.factor }}</strong><br>
+            Operasi Baris Elementer: <strong>{{ step.details.formula_obe }}</strong>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if step.matrix %}
+        <div class="d-inline-block border-start border-end border-3 border-dark px-2 py-1 rounded-1 bg-white">
+          <table class="table table-sm table-borderless text-center align-middle mb-0" style="font-family: monospace; font-size: 1.1rem;">
+            <tbody>
+              {% for i in range(n) %}
+              <tr>
+                {% for j in range(n) %}
+                <td style="width: 70px;">{{ step.matrix[i][j] }}</td>
+                {% endfor %}
+                <td class="border-start border-secondary" style="width: 20px;"></td>
+                <td class="fw-bold text-danger" style="width: 70px;">{{ step.matrix[i][n] }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+
+        {% if step.subst %}
+        <div class="mt-2">
+          <ul class="list-group list-group-flush" style="font-family: monospace; font-size: 1.1rem;">
+            {% for s in step.subst %}
+            <li class="list-group-item bg-transparent border-0 px-0 py-1">
+              <strong>{{ s.var_name }}</strong> = {{ s.formula }} = <strong class="text-success">{{ s.val }}</strong>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

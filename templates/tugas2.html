@@ -1,0 +1,207 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold text-success">Tugas 2 (Newton-Raphson &amp; Secant)</h2>
+    <p class="text-muted mb-0">Metode Terbuka / Open Methods | <strong>{{ config.equation_label }}</strong></p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/" class="btn btn-outline-secondary">Beranda</a>
+    <a href="/tugas/1" class="btn btn-outline-primary">Tugas 1</a>
+    <a href="/tugas/2" class="btn btn-success disabled">Tugas 2</a>
+  </div>
+</div>
+
+<div class="card mb-4 shadow-sm border-0 border-top border-success border-4">
+  <div class="card-body bg-white rounded">
+    <form method="post" class="row g-3" id="tugas2Form">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Pilih Metode</label>
+        <select name="method" class="form-select" id="methodSelect">
+          {% for m in config.methods %}
+          <option value="{{ m.id }}" {% if selected_method == m.id %}selected{% endif %}>
+            {{ m.label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold" id="labelX0">Tebakan Awal X0</label>
+        <input type="number" step="any" name="x0" class="form-control" value="{{ x0 }}" required>
+      </div>
+
+      <div class="col-md-3" id="wrapperX1" style="display: {% if selected_method == 'secant' %}block{% else %}none{% endif %};">
+        <label class="form-label fw-semibold">Tebakan Awal X1</label>
+        <input type="number" step="any" name="x1" id="inputX1" class="form-control" value="{{ x1 }}" {% if selected_method == 'secant' %}required{% endif %}>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Tol (%)</label>
+        <input type="number" step="any" name="tolerance" class="form-control" value="{{ tolerance }}" required>
+      </div>
+
+      <div class="col-12 text-end">
+        <button type="submit" class="btn btn-success px-4 fw-semibold">Hitung Iterasi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if error_message %}
+<div class="alert alert-danger shadow-sm">{{ error_message }}</div>
+{% endif %}
+
+{% if rows %}
+{% set last = rows[-1] %}
+<div class="alert alert-success shadow-sm d-flex justify-content-between align-items-center">
+  <div>
+    <strong>Hasil Akar:</strong>
+    {% if selected_method == 'newton_raphson' %}
+      Xn+1 = <span class="badge bg-success fs-6">{{ last.xn1|number }}</span>
+      dengan f(Xn) = <strong>{{ last.f_xn|number }}</strong>
+    {% else %}
+      X(r+1) = <span class="badge bg-success fs-6">{{ last.xr_plus_1|number }}</span>
+      dengan f(Xr) = <strong>{{ last.f_xr|number }}</strong>
+    {% endif %}
+    pada iterasi ke-{{ last.iteration }}, Error Relatif = <strong>{{ last.error|number }}%</strong>
+  </div>
+  <span class="badge bg-secondary text-uppercase">{{ selected_method }}</span>
+</div>
+
+<div class="card mb-4 shadow-sm border-0">
+  <div class="card-header bg-white fw-bold">Visualisasi Grafik Fungsi (Range x = [0, 10])</div>
+  <div class="card-body">
+    <div id="plot" style="height: 400px;"></div>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-header bg-white fw-bold">Tabel Iterasi Komputasi (3 Desimal)</div>
+  <div class="table-responsive">
+    <table class="table table-striped table-hover mb-0 text-center align-middle">
+      <thead class="table-dark">
+        {% if selected_method == 'newton_raphson' %}
+        <tr>
+          <th>Iterasi</th>
+          <th>Xn</th>
+          <th>f(Xn)</th>
+          <th>f'(Xn)</th>
+          <th>Xn+1</th>
+          <th>Error (%)</th>
+        </tr>
+        {% else %}
+        <tr>
+          <th>Iterasi (r)</th>
+          <th>X(r-1)</th>
+          <th>X(r)</th>
+          <th>f(X(r-1))</th>
+          <th>f(X(r))</th>
+          <th>X(r+1)</th>
+          <th>f(X(r+1))</th>
+          <th>Error (%)</th>
+        </tr>
+        {% endif %}
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          {% if selected_method == 'newton_raphson' %}
+            <td>{{ r.iteration }}</td>
+            <td>{{ r.xn|number }}</td>
+            <td>{{ r.f_xn|number }}</td>
+            <td>{{ r.f_prime_xn|number }}</td>
+            <td class="fw-bold text-success">{{ r.xn1|number }}</td>
+            <td>{{ r.error|number }}</td>
+          {% else %}
+            <td>{{ r.iteration }}</td>
+            <td>{{ r.xr_min_1|number }}</td>
+            <td>{{ r.xr|number }}</td>
+            <td>{{ r.f_xr_min_1|number }}</td>
+            <td>{{ r.f_xr|number }}</td>
+            <td class="fw-bold text-success">{{ r.xr_plus_1|number }}</td>
+            <td>{{ r.f_xr_plus_1|number }}</td>
+            <td>{{ r.error|number }}</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  // Kurva y = x^2 + e^(-2x)*sin(x) pada range x=[0, 10] (sesuai instruksi soal)
+  const xMin = 0;
+  const xMax = 10;
+  const points = 300;
+  const step = (xMax - xMin) / points;
+  const xVals = [];
+  const yVals = [];
+
+  function evaluate(x) {
+    return Math.pow(x, 2) + Math.exp(-2 * x) * Math.sin(x);
+  }
+
+  for (let i = 0; i <= points; i++) {
+    const x = xMin + i * step;
+    xVals.push(x);
+    yVals.push(evaluate(x));
+  }
+
+  const traceCurve = {
+    x: xVals,
+    y: yVals,
+    mode: 'lines',
+    name: 'f(x)',
+    line: { color: '#198754', width: 2 }
+  };
+
+  {% if selected_method == 'newton_raphson' %}
+    const rootX = {{ last.xn1 }};
+  {% else %}
+    const rootX = {{ last.xr_plus_1 }};
+  {% endif %}
+  const rootY = evaluate(rootX);
+
+  const traceRoot = {
+    x: [rootX],
+    y: [rootY],
+    mode: 'markers+text',
+    name: 'Akar',
+    text: ['Akar ≈ ' + rootX.toFixed(3)],
+    textposition: 'top left',
+    marker: { color: '#dc3545', size: 12, symbol: 'star' }
+  };
+
+  const layout = {
+    title: 'Kurva f(x) dan Lokasi Titik Akar pada Range [0, 10]',
+    xaxis: { title: 'x', zeroline: true, zerolinecolor: '#888' },
+    yaxis: { title: 'f(x)', zeroline: true, zerolinecolor: '#888' },
+    margin: { l: 50, r: 20, t: 40, b: 40 }
+  };
+
+  Plotly.newPlot('plot', [traceCurve, traceRoot], layout, { responsive: true });
+</script>
+{% endif %}
+
+<script>
+  // Dynamic form logic based on selected method
+  const methodSelect = document.getElementById('methodSelect');
+  const wrapperX1 = document.getElementById('wrapperX1');
+  const inputX1 = document.getElementById('inputX1');
+  const labelX0 = document.getElementById('labelX0');
+
+  methodSelect.addEventListener('change', function() {
+    if (this.value === 'secant') {
+      wrapperX1.style.display = 'block';
+      inputX1.required = true;
+      labelX0.innerText = 'Tebakan Awal X0';
+    } else {
+      wrapperX1.style.display = 'none';
+      inputX1.required = false;
+      labelX0.innerText = 'Tebakan Awal Xn';
+    }
+  });
+</script>
+{% endblock %}

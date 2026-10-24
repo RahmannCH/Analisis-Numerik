@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="p-4 p-md-5 mb-4 rounded text-body-emphasis bg-white border shadow-sm">
+  <h1 class="display-6 fw-bold">Tugas Analisis Numerik</h1>
+  <p class="lead my-3 text-secondary">
+    Aplikasi web visualisasi pencarian akar persamaan non-linier menggunakan metode numerik komputasi (Presisi 3 desimal pembulatan).
+  </p>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0 border-top border-primary border-4">
+      <div class="card-body d-flex flex-column">
+        <h4 class="card-title text-primary fw-bold">Tugas 1: Metode Tertutup</h4>
+        <h6 class="card-subtitle mb-3 text-body-secondary">Bisection &amp; Regula Falsi</h6>
+        <p class="card-text text-muted flex-grow-1">
+          Mencari akar persamaan non-linier dengan membatasi interval awal [Xi, Xu].
+          <ul class="text-muted small mt-2">
+            <li><strong>Persamaan 1:</strong> f(x) = 2^x - 2 - x²</li>
+            <li><strong>Persamaan 2:</strong> f(x) = 2.5^x - 1.4 - 2.2x²</li>
+          </ul>
+        </p>
+        <a href="/tugas/1" class="btn btn-primary mt-2">Buka Tugas 1 &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0 border-top border-success border-4">
+      <div class="card-body d-flex flex-column">
+        <h4 class="card-title text-success fw-bold">Tugas 2: Metode Terbuka</h4>
+        <h6 class="card-subtitle mb-3 text-body-secondary">Newton-Raphson &amp; Secant</h6>
+        <p class="card-text text-muted flex-grow-1">
+          Mencari akar kurva non-linier pada range x=[0, 10] dengan tebakan bebas.
+          <ul class="text-muted small mt-2">
+            <li><strong>Persamaan:</strong> f(x) = x² + e^{-2x}sin(x)</li>
+            <li><strong>Turunan:</strong> f'(x) = 2x - 2e^{-2x}sin(x) + e^{-2x}cos(x)</li>
+          </ul>
+        </p>
+        <a href="/tugas/2" class="btn btn-success mt-2">Buka Tugas 2 &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0 border-top border-danger border-4">
+      <div class="card-body d-flex flex-column">
+        <h4 class="card-title text-danger fw-bold">Tugas 3: Eliminasi Gauss</h4>
+        <h6 class="card-subtitle mb-3 text-body-secondary">Sistem Persamaan Linier (SPL)</h6>
+        <p class="card-text text-muted flex-grow-1">
+          Penyelesaian variabel banyak dengan metode OBE (Operasi Baris Elementer) dan Substitusi Balik.
+          <ul class="text-muted small mt-2">
+            <li><strong>Soal 1:</strong> SPL 3 Variabel (x, y, z)</li>
+            <li><strong>Soal 2:</strong> SPL 4 Variabel (w, x, y, z)</li>
+          </ul>
+        </p>
+        <a href="/tugas/3" class="btn btn-danger mt-2">Buka Tugas 3 &rarr;</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

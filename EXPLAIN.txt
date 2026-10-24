@@ -1,0 +1,79 @@
+PENJELASAN KODE WEB ANALISIS NUMERIK (UNTUK PEMULA JAVA)
+======================================================
+Dokumen ini menjelaskan struktur web Analisis Numerik semester 3.
+Aplikasi telah dibagi rapi menjadi 2 segmen utama:
+1. TUGAS 1: Metode Tertutup (Bisection & Regula Falsi)
+2. TUGAS 2: Metode Terbuka (Newton-Raphson & Secant)
+3. TUGAS 3: Eliminasi Gauss (SPL 3 dan 4 Variabel dengan Step-by-Step OBE)
+
+Semua perhitungan menggunakan pembulatan 3 digit di belakang koma (round, 3).
+
+---
+STRUKTUR FOLDER & FILE
+---
+numerik-web/
+  ├── app.py              -> Server web utama (Controller)
+  ├── numerik/
+  │    ├── functions.py   -> Daftar persamaan f(x) dan turunannya f'(x)
+  │    └── methods.py     -> Logika algoritma Bisection, Regula Falsi, Newton-Raphson, Secant
+  ├── templates/
+  │    ├── layout.html    -> Desain induk (Navbar Bootstrap 5 & Plotly CDN)
+  │    ├── index.html     -> Menu utama (Pilihan Tugas 1 & Tugas 2)
+  │    ├── tugas1.html    -> Form & Tabel hitungan Tugas 1
+  │    ├── tugas2.html    -> Form & Tabel hitungan Tugas 2
+  │    └── tugas3.html    -> Form Matriks, Visualisasi OBE & Substitusi Balik Tugas 3
+  └── EXPLAIN.txt         -> Dokumen panduan ini
+
+
+---
+PENJELASAN SETIAP FILE SECARA RINCI
+---
+
+1. app.py (Entry Point / Controller)
+- Menangani routing URL:
+  * "/" -> Halaman Home index.html.
+  * "/tugas/1" -> Menerima input persamaan (Persamaan 1 / Persamaan 2), metode (Bisection / Regula Falsi), batas bawah Xi, batas atas Xu, dan toleransi.
+  * "/tugas/2" -> Menerima pilihan metode (Newton-Raphson / Secant), tebakan awal X0, X1, dan toleransi.
+  * "/tugas/3" -> Menangani form input grid matriks (3x3 atau 4x4) dan memproses operasi baris elementer (OBE).
+- Filter @app.template_filter("number"):
+  Memastikan angka yang dicetak di tabel HTML terformat persis 3 desimal (contoh: 4.454).
+
+2. numerik/methods.py (Kumpulan Algoritma Numerik Murni)
+- bisection(f, xi, xu, tol):
+  Rumus titik tengah: xr = round((xi + xu) / 2, 3)
+  Update interval: jika f(xi) * f(xr) < 0 maka xu = xr, selain itu xi = xr.
+- regula_falsi(f, xi, xu, tol):
+  Rumus interpolasi linier: xr = round(xu - (f_xu * (xi - xu)) / (f_xi - f_xu), 3).
+- newton_raphson(f, f_prime, x0, tol):
+  Rumus turunan garis singgung: xn1 = round(xn - f_xn / f_prime_xn, 3).
+- secant(f, x0, x1, tol):
+  Rumus garis potong: xr_plus_1 = round(xr - (f_xr * (xr - xr_min_1)) / (f_xr - f_xr_min_1), 3).
+- gauss_elimination(A, b):
+  Membuat matriks augmented, melakukan eliminasi dengan membuat segitiga atas, lalu mundur (Substitusi Balik) mencari akar variabel SPL. Terdapat algoritma array multidimensi Python untuk hal ini.
+
+3. numerik/functions.py (Definisi Matematika)
+- Persamaan Tugas 1:
+  * Persamaan 1: f(x) = 2^x - 2 - x²
+  * Persamaan 2: f(x) = 2.5^x - 1.4 - 2.2x² (Interval default Xi=3, Xu=5)
+- Persamaan Tugas 2 (Sesuai Slide Dosen):
+  * f(x) = x² + e^{-2x} * sin(x)
+  * f'(x) = 2x - 2e^{-2x} * sin(x) + e^{-2x} * cos(x)
+- Soal Tugas 3 (Eliminasi Gauss Sesuai Slide Dosen):
+  * Soal 1: SPL 3 Variabel (x,y,z) dengan matriks awal [[2,-1,1], [1,3,-2], [3,-2,4]]
+  * Soal 2: SPL 4 Variabel (w,x,y,z) dengan matriks 4x4.
+
+4. templates/tugas1.html & tugas2.html
+- Dinamis dan Interaktif:
+  Di Tugas 1, mengganti dropdown persamaan otomatis memperbarui nilai default interval Xi dan Xu.
+  Di Tugas 2, memilih metode Newton-Raphson hanya menampilkan input X0, sedangkan memilih Secant otomatis memunculkan input X1.
+- Grafik Plotly Interaktif:
+  Menggambar kurva f(x) secara halus di browser dan meletakkan bintang merah pada lokasi akar numerik yang ditemukan.
+
+
+---
+BEDA UTAMA PYTHON VS JAVA (PANDUAN HARI KE-1):
+---
+1. Di Java kamu menggunakan method dalam Class; di Python kita bisa membuat fungsi independen dengan "def nama_fungsi(parameter):".
+2. Di Java kamu menggunakan kurung kurawal {}; di Python batas kode ditentukan oleh SPASI INDENTASI.
+3. Di Java variabel harus diberi tipe ("double x = 4.0;"); di Python otomatis bertipe ("x = 4.0").
+4. Logika matematika tetap 100% identik dengan apa yang dipelajari di kelas Analisis Numerik.

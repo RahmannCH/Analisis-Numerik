@@ -1,0 +1,186 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold">Tugas 1 (Bisection &amp; Regula Falsi)</h2>
+    <p class="text-muted mb-0">Metode Tertutup / Bracketing Root Finding</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/" class="btn btn-outline-secondary">Beranda</a>
+    <a href="/tugas/1" class="btn btn-primary disabled">Tugas 1</a>
+    <a href="/tugas/2" class="btn btn-outline-success">Tugas 2</a>
+  </div>
+</div>
+
+<div class="card mb-4 shadow-sm border-0">
+  <div class="card-body bg-white rounded">
+    <form method="post" class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Pilih Persamaan</label>
+        <select name="equation" class="form-select" id="selectEquation">
+          {% for eq in config.equations %}
+          <option value="{{ eq.id }}" {% if selected_eq_id == eq.id %}selected{% endif %}>
+            {{ eq.label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Pilih Metode</label>
+        <select name="method" class="form-select">
+          {% for m in config.methods %}
+          <option value="{{ m.id }}" {% if selected_method == m.id %}selected{% endif %}>
+            {{ m.label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Xi (Bawah)</label>
+        <input type="number" step="any" name="xi" id="inputXi" class="form-control" value="{{ xi }}" required>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Xu (Atas)</label>
+        <input type="number" step="any" name="xu" id="inputXu" class="form-control" value="{{ xu }}" required>
+      </div>
+
+      <div class="col-md-1">
+        <label class="form-label fw-semibold">Tol (%)</label>
+        <input type="number" step="any" name="tolerance" class="form-control" value="{{ tolerance }}" required>
+      </div>
+
+      <div class="col-12 text-end">
+        <button type="submit" class="btn btn-primary px-4 fw-semibold">Hitung Iterasi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if error_message %}
+<div class="alert alert-danger shadow-sm">{{ error_message }}</div>
+{% endif %}
+
+{% if rows %}
+{% set last = rows[-1] %}
+<div class="alert alert-success shadow-sm d-flex justify-content-between align-items-center">
+  <div>
+    <strong>Hasil Akar:</strong> Xr = <span class="badge bg-success fs-6">{{ last.xr|number }}</span>
+    pada iterasi ke-{{ last.iteration }}
+    dengan f(Xr) = <strong>{{ last.f_xr|number }}</strong>
+    dan Error Relatif = <strong>{{ last.error|number }}%</strong>
+  </div>
+  <span class="badge bg-secondary text-uppercase">{{ selected_method }}</span>
+</div>
+
+<div class="card mb-4 shadow-sm border-0">
+  <div class="card-header bg-white fw-bold">Visualisasi Grafik Fungsi &amp; Titik Akar</div>
+  <div class="card-body">
+    <div id="plot" style="height: 400px;"></div>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-header bg-white fw-bold">Tabel Iterasi Komputasi (3 Desimal)</div>
+  <div class="table-responsive">
+    <table class="table table-striped table-hover mb-0 text-center align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Iterasi</th>
+          <th>Xi</th>
+          <th>Xu</th>
+          <th>Xr</th>
+          <th>f(Xi)</th>
+          <th>f(Xu)</th>
+          <th>f(Xr)</th>
+          <th>Error (%)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.iteration }}</td>
+          <td>{{ r.xi|number }}</td>
+          <td>{{ r.xu|number }}</td>
+          <td class="fw-bold text-primary">{{ r.xr|number }}</td>
+          <td>{{ r.f_xi|number }}</td>
+          <td>{{ r.f_xu|number }}</td>
+          <td>{{ r.f_xr|number }}</td>
+          <td>{{ r.error|number }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const xMin = {{ xi }} - 1;
+  const xMax = {{ xu }} + 1;
+  const points = 200;
+  const step = (xMax - xMin) / points;
+  const xVals = [];
+  const yVals = [];
+
+  function evaluate(x) {
+    {% if selected_eq_id == 'persamaan1' %}
+      return Math.pow(2, x) - 2 - Math.pow(x, 2);
+    {% else %}
+      return Math.pow(2.5, x) - 1.4 - 2.2 * Math.pow(x, 2);
+    {% endif %}
+  }
+
+  for (let i = 0; i <= points; i++) {
+    const x = xMin + i * step;
+    xVals.push(x);
+    yVals.push(evaluate(x));
+  }
+
+  const traceCurve = {
+    x: xVals,
+    y: yVals,
+    mode: 'lines',
+    name: 'f(x)',
+    line: { color: '#0d6efd', width: 2 }
+  };
+
+  const traceRoot = {
+    x: [{{ last.xr }}],
+    y: [{{ last.f_xr }}],
+    mode: 'markers+text',
+    name: 'Akar',
+    text: ['Xr = {{ last.xr|number }}'],
+    textposition: 'top center',
+    marker: { color: '#dc3545', size: 12, symbol: 'star' }
+  };
+
+  const layout = {
+    title: 'Kurva f(x) dan Lokasi Titik Akar',
+    xaxis: { title: 'x', zeroline: true, zerolinecolor: '#888' },
+    yaxis: { title: 'f(x)', zeroline: true, zerolinecolor: '#888' },
+    margin: { l: 50, r: 20, t: 40, b: 40 }
+  };
+
+  Plotly.newPlot('plot', [traceCurve, traceRoot], layout, { responsive: true });
+</script>
+{% endif %}
+
+<script>
+  // Otomatis ubah nilai default Xi dan Xu ketika ganti dropdown persamaan (jika belum diisi custom)
+  const selectEq = document.getElementById('selectEquation');
+  const inputXi = document.getElementById('inputXi');
+  const inputXu = document.getElementById('inputXu');
+
+  selectEq.addEventListener('change', function() {
+    if (this.value === 'persamaan1') {
+      inputXi.value = 4;
+      inputXu.value = 5;
+    } else {
+      inputXi.value = 3;
+      inputXu.value = 5;
+    }
+  });
+</script>
+{% endblock %}
